@@ -462,9 +462,13 @@ static int _prepare_client_conf(PDML_DHCPCV6_CFG       pCfg)
 
     /*we will copy the updated conf file at once*/
     if (rename(TMP_CLIENT_CONF, CLIENT_CONF_LOCATION))
+    {
         CcspTraceWarning(("%s rename failed %s\n", __FUNCTION__, strerror(errno)));
+    }
     else
+    {
         CcspTraceInfo(("%s %d renamed %s to %s\n", __FUNCTION__, __LINE__, TMP_CLIENT_CONF, CLIENT_CONF_LOCATION));
+    }
 
     CcspTraceInfo(("%s %d exit\n", __FUNCTION__, __LINE__));
     return 0;
