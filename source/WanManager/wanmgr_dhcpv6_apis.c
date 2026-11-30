@@ -348,23 +348,39 @@ static FILE * _fopen_private_rw(const char *path)
     FILE *fp = NULL;
 
     if (fd < 0)
+    {
+        CcspTraceWarning(("%s open %s failed %s\n", __func__, path, strerror(errno)));
         return NULL;
+    }
 
     if (fchmod(fd, 0600) == 0)
         fp = fdopen(fd, "w+");
 
     if (!fp)
+    {
+        CcspTraceWarning(("%s fchmod/fdopen %s failed %s\n", __func__, path, strerror(errno)));
         close(fd);
+    }
+    else
+    {
+        CcspTraceInfo(("%s %d opened %s mode 0600\n", __FUNCTION__, __LINE__, path));
+    }
 
     return fp;
 }
 
 static int _prepare_client_conf(PDML_DHCPCV6_CFG       pCfg)
 {
-    FILE * fp = _fopen_private_rw(TMP_CLIENT_CONF);
+    FILE * fp = NULL;
+
+    CcspTraceInfo(("%s %d entry bEnabled=%d RequestAddresses=%d RequestPrefixes=%d\n", __FUNCTION__, __LINE__,
+                   (int)pCfg->bEnabled, (int)pCfg->RequestAddresses, (int)pCfg->RequestPrefixes));
+
+    fp = _fopen_private_rw(TMP_CLIENT_CONF);
 
     if (!fp)
     {
+        CcspTraceWarning(("%s exit: temp conf not created, previous %s kept\n", __func__, CLIENT_CONF_LOCATION));
         return -1;
     }
     if (fp)
@@ -447,7 +463,10 @@ static int _prepare_client_conf(PDML_DHCPCV6_CFG       pCfg)
     /*we will copy the updated conf file at once*/
     if (rename(TMP_CLIENT_CONF, CLIENT_CONF_LOCATION))
         CcspTraceWarning(("%s rename failed %s\n", __FUNCTION__, strerror(errno)));
+    else
+        CcspTraceInfo(("%s %d renamed %s to %s\n", __FUNCTION__, __LINE__, TMP_CLIENT_CONF, CLIENT_CONF_LOCATION));
 
+    CcspTraceInfo(("%s %d exit\n", __FUNCTION__, __LINE__));
     return 0;
 }
 
@@ -627,6 +646,7 @@ WanMgr_DmlDhcpv6cSetCfg
     )
 {
     UNREFERENCED_PARAMETER(hContext);
+    CcspTraceInfo(("%s %d entry bEnabled=%d\n", __FUNCTION__, __LINE__, (int)pCfg->bEnabled));
     int commit = 0;
     int need_to_restart_service = 0;
 
@@ -965,21 +985,34 @@ WanMgr_DmlDhcpv6cGetNumberOfSentOption
     option-type:option-len:option-data*/
 static int _write_dibbler_sent_option_file(void)
 {
-    FILE * fp = _fopen_private_rw(CLIENT_SENT_OPTIONS_FILE);
+    FILE * fp = NULL;
     int  i = 0;
+    int  written = 0;
+
+    CcspTraceInfo(("%s %d entry sent_option_num=%d\n", __FUNCTION__, __LINE__, g_sent_option_num));
+
+    fp = _fopen_private_rw(CLIENT_SENT_OPTIONS_FILE);
 
     if (fp)
     {
         for (i=0; i<g_sent_option_num; i++)
         {
             if (g_sent_options[i].bEnabled)
+            {
                 fprintf(fp, "%lu:%d:%s\n",
                         g_sent_options[i].Tag,
                         strlen((const char*)g_sent_options[i].Value)/2,
                         g_sent_options[i].Value);
+                written++;
+            }
         }
 
         fclose(fp);
+        CcspTraceInfo(("%s %d exit: wrote %d enabled option(s) to %s\n", __FUNCTION__, __LINE__, written, CLIENT_SENT_OPTIONS_FILE));
+    }
+    else
+    {
+        CcspTraceWarning(("%s exit: %s not written\n", __func__, CLIENT_SENT_OPTIONS_FILE));
     }
 
     return 0;
