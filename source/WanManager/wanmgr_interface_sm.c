@@ -18,12 +18,14 @@
 */
 
 #include <unistd.h>
+#include <stdlib.h>
 #include <pthread.h>
 #include <ifaddrs.h>
 #include <arpa/inet.h>
 #include <linux/if_addr.h>
 #include <sys/syscall.h>
 #include "wanmgr_interface_sm.h"
+#include "wanmgr_core.h"
 #include "wanmgr_utils.h"
 #include "platform_hal.h"
 #include "wanmgr_sysevents.h"
@@ -68,7 +70,6 @@
 
 #define POSTD_START_FILE "/tmp/.postd_started"
 #define SELECTED_MODE_TIMEOUT_SECONDS 10
-
 
 #if defined(FEATURE_464XLAT)
 typedef enum
@@ -823,7 +824,6 @@ void WanManager_UpdateInterfaceStatus(DML_VIRTUAL_IFACE* pVirtIf, wanmgr_iface_s
     return;
 }
 
-
 int wan_updateDNS(WanMgr_IfaceSM_Controller_t* pWanIfaceCtrl, BOOL addIPv4, BOOL addIPv6)
 {
 
@@ -857,9 +857,10 @@ int wan_updateDNS(WanMgr_IfaceSM_Controller_t* pWanIfaceCtrl, BOOL addIPv4, BOOL
 
     if (deviceMode == GATEWAY_MODE)
     {
-        if((fp = fopen(RESOLV_CONF_FILE, "w+")) == NULL)
+        fp = prepare_resolv_conf_for_nameservers();
+        if (fp == NULL)
         {
-            CcspTraceError(("%s %d - Open %s error!\n", __FUNCTION__, __LINE__, RESOLV_CONF_FILE));
+            CcspTraceError(("%s %d - Preparing %s error!\n", __FUNCTION__, __LINE__, RESOLV_CONF_FILE));
             return RETURN_ERR;
         }
     }
@@ -2425,13 +2426,18 @@ static eWanState_t wan_transition_start(WanMgr_IfaceSM_Controller_t* pWanIfaceCt
     WanMgr_GetSelectedIPMode(p_VirtIf); //Get SelectedIPMode
 
 #if defined(FEATURE_RDKB_DHCP_MANAGER)
-    if (p_VirtIf->IP.DHCPv6Iface[0] != '\0' && WanMgr_SubscribeDhcpClientEvents(p_VirtIf->IP.DHCPv6Iface) == RETURN_OK)
+    /* After a WAN Manager crash or restart, defer DHCP event subscriptions
+     * until the corresponding DHCP client is started. */
+    if (gWanMgrRestarted == FALSE)
     {
-        p_VirtIf->IP.Dhcp6SubscribedIface = TRUE;
-    }
-    if (p_VirtIf->IP.DHCPv4Iface[0] != '\0' && WanMgr_SubscribeDhcpClientEvents(p_VirtIf->IP.DHCPv4Iface) == RETURN_OK)
-    {
-        p_VirtIf->IP.Dhcp4SubscribedIface = TRUE;
+        if (p_VirtIf->IP.DHCPv6Iface[0] != '\0' && WanMgr_SubscribeDhcpClientEvents(p_VirtIf->IP.DHCPv6Iface) == RETURN_OK)
+        {
+            p_VirtIf->IP.Dhcp6SubscribedIface = TRUE;
+        }
+        if (p_VirtIf->IP.DHCPv4Iface[0] != '\0' && WanMgr_SubscribeDhcpClientEvents(p_VirtIf->IP.DHCPv4Iface) == RETURN_OK)
+        {
+            p_VirtIf->IP.Dhcp4SubscribedIface = TRUE;
+        }
     }
 #endif
 
