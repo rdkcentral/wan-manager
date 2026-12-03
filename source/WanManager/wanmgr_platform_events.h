@@ -35,7 +35,7 @@
 #define CONSOLE_LOG_FILE "/rdklogs/logs/Consolelog.txt.0"
 #define LOG_CONSOLE(fmt ...)     {\
                                         FILE     *fp        = NULL;\
-                                        int       console_fd = open ( CONSOLE_LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0666);\
+                                        int       console_fd = open ( CONSOLE_LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0644);\
                                         fp = (console_fd >= 0) ? fdopen(console_fd, "a") : NULL;\
                                         if (fp)\
                                         {\
