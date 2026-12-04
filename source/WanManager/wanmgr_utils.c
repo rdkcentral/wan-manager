@@ -1038,17 +1038,17 @@ ANSC_STATUS WanManager_StopIpoeHealthCheckService(UINT IhcPid)
 void WanManager_GetDateAndUptime( char *buffer, int *uptime )
 {
     struct  timeval  tv;
-    struct  tm       *tm;
+    struct  tm       tm_info;
     struct  sysinfo info;
-    char    fmt[ 64 ], buf [64] = {0};
+    char    date_prefix[ 64 ] = {0}, buf [64] = {0};
 
     sysinfo( &info );
     gettimeofday( &tv, NULL );
 
-    if( (tm = localtime( &tv.tv_sec ) ) != NULL)
+    if (localtime_r(&tv.tv_sec, &tm_info) != NULL)
     {
-        strftime( fmt, sizeof( fmt ), "%y%m%d-%T.%%06u", tm );
-        snprintf( buf, sizeof( buf ), fmt, tv.tv_usec );
+        strftime(date_prefix, sizeof(date_prefix), "%y%m%d-%T", &tm_info);
+        snprintf(buf, sizeof(buf), "%s.%06u", date_prefix, (unsigned int)tv.tv_usec);
     }
 
     snprintf( buffer, sizeof(buf)-1, "%s", buf);
@@ -1099,8 +1099,17 @@ ANSC_STATUS WanMgr_RestartUpdateCfg (const char * param, int idx, char * output,
 
     if (idx > -1)
     {
-        // key has a index
-        snprintf(key, sizeof(key), param, idx);
+        // key has an index
+        const char *index_pos = strstr(param, "%d");
+        if (index_pos == NULL || strstr(index_pos + 2, "%d") != NULL ||
+            (size_t)(index_pos - param) >= sizeof(key))
+        {
+            CcspTraceError(("%s %d: Invalid indexed parameter template\n", __FUNCTION__, __LINE__));
+            fclose(orig_fp);
+            return ANSC_STATUS_FAILURE;
+        }
+        snprintf(key, sizeof(key), "%.*s%d%s",
+                 (int)(index_pos - param), param, idx, index_pos + 2);
     }
     else
         strncpy(key, param, sizeof(key)-1);
@@ -1166,8 +1175,17 @@ int WanMgr_SetRestartWanInfo (const char * param, int idx, char * value)
     
     if (idx > -1)
     {
-        // key has a index
-        snprintf(key, sizeof(key), param, idx);
+        // key has an index
+        const char *placeholder = strstr(param, "%d");
+        if (placeholder != NULL)
+        {
+            snprintf(key, sizeof(key), "%.*s%d%s",
+                     (int)(placeholder - param), param, idx, placeholder + 2);
+        }
+        else
+        {
+            snprintf(key, sizeof(key), "%s", param);
+        }
     }
     else
         strncpy(key, param, sizeof(key)-1);
