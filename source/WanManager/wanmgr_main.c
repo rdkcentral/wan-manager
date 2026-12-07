@@ -296,7 +296,19 @@ int main(int argc, char* argv[])
     {
         if ( (strcmp(argv[idx], "-subsys") == 0) )
         {
-            AnscCopyString(g_Subsystem, argv[idx+1]);
+            if (idx + 1 >= argc)
+            {
+                fprintf(stderr, "Missing value for -subsys\n");
+                return 1;
+            }
+
+            int subsystem_len = snprintf(g_Subsystem, sizeof(g_Subsystem), "%s", argv[idx + 1]);
+            if (subsystem_len < 0 || (size_t)subsystem_len >= sizeof(g_Subsystem))
+            {
+                fprintf(stderr, "Invalid -subsys value: maximum length is %zu characters\n",
+                        sizeof(g_Subsystem) - 1);
+                return 1;
+            }
         }
         else if ( strcmp(argv[idx], "-c") == 0 )
         {
