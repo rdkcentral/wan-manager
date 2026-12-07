@@ -268,9 +268,11 @@ WanDmlMapDomGetCfg_Data
     {
         AnscCopyString(pDomCfg->Alias, (mapType == MAP_TYPE_MAPE) ? "Domain_mape" : "Domain_mapt");
 	pDomCfg->bEnabled = ((mapType == MAP_TYPE_MAPE || mapType == MAP_TYPE_MAPT) && pVirtIf->Enable && (pVirtIf->MAP.dhcp6cMAPparameters.pdIPv6Prefix[0] != '\0'));
-	AnscCopyString(pDomCfg->WANInterface, pVirtIf->IP.Interface);
-        AnscCopyString(pDomCfg->IPv6Prefix, pVirtIf->MAP.dhcp6cMAPparameters.pdIPv6Prefix);
-        AnscCopyString(pDomCfg->BRIPv6Prefix, pVirtIf->MAP.dhcp6cMAPparameters.brIPv6Prefix);
+        snprintf(pDomCfg->WANInterface, sizeof(pDomCfg->WANInterface), "%s", pVirtIf->IP.Interface);
+        snprintf(pDomCfg->IPv6Prefix, sizeof(pDomCfg->IPv6Prefix), "%s",
+                 pVirtIf->MAP.dhcp6cMAPparameters.pdIPv6Prefix);
+        snprintf(pDomCfg->BRIPv6Prefix, sizeof(pDomCfg->BRIPv6Prefix), "%s",
+                 pVirtIf->MAP.dhcp6cMAPparameters.brIPv6Prefix);
         pDomCfg->DSCPMarkPolicy = 0;
 
         pDomCfg->IfaceEnable = TRUE;
@@ -749,8 +751,9 @@ WanDmlMapDomGetRule_Data
         pMapRule->Status = WAN_DML_RULE_STATUS_Enabled;
 
         snprintf(pMapRule->Alias, sizeof(pMapRule->Alias), "Rule_%lu", ulIndex + 1);
-        AnscCopyString(pMapRule->Origin, "DHCPv6");
-        AnscCopyString(pMapRule->IPv6Prefix, pVirtIf->MAP.dhcp6cMAPparameters.ruleIPv6Prefix);
+        snprintf(pMapRule->Origin, sizeof(pMapRule->Origin), "DHCPv6");
+        snprintf(pMapRule->IPv6Prefix, sizeof(pMapRule->IPv6Prefix), "%s",
+                 pVirtIf->MAP.dhcp6cMAPparameters.ruleIPv6Prefix);
         if (pVirtIf->MAP.dhcp6cMAPparameters.ruleIPv4Prefix[0] != '\0')
 	{
             // fetch IPv4Prefix in CIDR format for TR-181
