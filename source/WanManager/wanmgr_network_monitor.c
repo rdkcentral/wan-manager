@@ -182,7 +182,7 @@ static int WanManager_MaptRouteSetting()
           CcspTraceError(("%s %d: Failure in executing command via v_secure_system. ret:[%d] \n",__FUNCTION__,__LINE__,ret));
     }
 
-    return (ret == 0) ? ANSC_STATUS_SUCCESS : ANSC_STATUS_FAILURE;
+    return (ret == 0) ? 0 : -1;
 }
 #endif // FEATURE_MAPT && NAT46_KERNEL_SUPPORT
 
