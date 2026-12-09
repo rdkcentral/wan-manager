@@ -408,6 +408,8 @@ ANSC_STATUS UpdateLedStatus (WanMgr_FailOver_Controller_t* pFailOverController)
         }
         pFailOverController->PhyState = BaseInterfaceStatus;
     }
+
+    return ANSC_STATUS_SUCCESS;
 }
 #endif
 /*********************************************************************************/
