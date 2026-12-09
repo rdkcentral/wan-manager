@@ -77,7 +77,7 @@ static void* NetworkMonitorThread( void *arg );
 #if defined(FEATURE_MAPT) && defined(NAT46_KERNEL_SUPPORT)
 static int get_v6_default_gw_wan(char *defGateway, size_t length)
 {
-    int ret = ANSC_STATUS_SUCCESS,pclose_ret = 0;
+    int ret = 0,pclose_ret = 0;
     char line[BUFLEN_1024] = {0};
     struct in6_addr in6Addr;
     FILE *fp;
@@ -95,7 +95,7 @@ static int get_v6_default_gw_wan(char *defGateway, size_t length)
                 if (inet_pton (AF_INET6, token, &in6Addr) <= 0)
                 {
                     CcspTraceError(("Invalid ipv6 address=%s \n", token));
-                    ret = ANSC_STATUS_FAILURE;
+                    ret = -1;
                     return ret;
                 }
                 strncpy(defGateway, token, length);
@@ -104,13 +104,13 @@ static int get_v6_default_gw_wan(char *defGateway, size_t length)
             else
             {
                 CcspTraceError(("Could not parse ipv6 gw addr\n"));
-                ret = ANSC_STATUS_FAILURE;
+                ret = -1;
             }
         }
         else
         {
             CcspTraceError(("Could not read ipv6 gw addr \n"));
-            ret = ANSC_STATUS_FAILURE;
+            ret = -1;
         }
         pclose_ret = v_secure_pclose(fp);
 	if(pclose_ret !=0)
@@ -121,7 +121,7 @@ static int get_v6_default_gw_wan(char *defGateway, size_t length)
     else
     {
         CcspTraceError(("Failed to get the default gw address \n"));
-        ret = ANSC_STATUS_FAILURE;
+        ret = -1;
     }
 
     return ret;
@@ -151,19 +151,19 @@ static int WanManager_MaptRouteSetting()
     if (!strcmp(vlanIf, "\0"))
     {
         CcspTraceInfo(("%s Failed to get sysevent (%s) \n", __FUNCTION__, MAP_WAN_IFACE));
-        return ANSC_STATUS_FAILURE;
+        return -1;
     }
 
     sysevent_get(sysevent_nwm_fd, sysevent_token, SYSEVENT_MAP_BR_IPV6_PREFIX, brIPv6Prefix, sizeof(brIPv6Prefix));
     if (!strcmp(brIPv6Prefix, "\0"))
     {
         CcspTraceError(("%s Failed to get sysevent (%s) \n", __FUNCTION__, SYSEVENT_MAP_BR_IPV6_PREFIX));
-        return ANSC_STATUS_FAILURE;
+        return -1;
     }
 
-    if(get_v6_default_gw_wan(defaultGatewayV6, sizeof(defaultGatewayV6)) == ANSC_STATUS_FAILURE)
+    if(get_v6_default_gw_wan(defaultGatewayV6, sizeof(defaultGatewayV6)) != 0)
     {
-        return ANSC_STATUS_FAILURE;
+        return -1;
     }
 
     /*
