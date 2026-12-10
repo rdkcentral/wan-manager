@@ -68,7 +68,8 @@ static bool is_nameserver_line(const char *line)
  */
 FILE *prepare_resolv_conf_for_nameservers(void)
 {
-    FILE *resolv_conf = fopen(RESOLV_CONF_FILE, "a+");
+    int resolv_fd = open(RESOLV_CONF_FILE, O_RDWR | O_CREAT | O_APPEND, 0644);
+    FILE *resolv_conf = (resolv_fd >= 0) ? fdopen(resolv_fd, "a+") : NULL;
     char *preserved_content = NULL;
     size_t preserved_length = 0;
     char *line = NULL;
@@ -77,6 +78,8 @@ FILE *prepare_resolv_conf_for_nameservers(void)
 
     if (resolv_conf == NULL)
     {
+        if (resolv_fd >= 0)
+            close(resolv_fd);
         CcspTraceError(("%s %d - Open %s error!\n", __FUNCTION__, __LINE__, RESOLV_CONF_FILE));
         return NULL;
     }
@@ -1037,15 +1040,15 @@ void WanManager_GetDateAndUptime( char *buffer, int *uptime )
     struct  timeval  tv;
     struct  tm       *tm;
     struct  sysinfo info;
-    char    fmt[ 64 ], buf [64] = {0};
+    char    date_prefix[ 64 ] = {0}, buf [64] = {0};
 
     sysinfo( &info );
     gettimeofday( &tv, NULL );
 
     if( (tm = localtime( &tv.tv_sec ) ) != NULL)
     {
-        strftime( fmt, sizeof( fmt ), "%y%m%d-%T.%%06u", tm );
-        snprintf( buf, sizeof( buf ), fmt, tv.tv_usec );
+        strftime( date_prefix, sizeof( date_prefix ), "%y%m%d-%T", tm );
+        snprintf( buf, sizeof( buf ), "%s.%06u", date_prefix, (unsigned int)tv.tv_usec );
     }
 
     snprintf( buffer, sizeof(buf)-1, "%s", buf);
@@ -1096,8 +1099,17 @@ ANSC_STATUS WanMgr_RestartUpdateCfg (const char * param, int idx, char * output,
 
     if (idx > -1)
     {
-        // key has a index
-        snprintf(key, sizeof(key), param, idx);
+        // key has an index
+        const char *index_pos = strstr(param, "%d");
+        if (index_pos == NULL || strstr(index_pos + 2, "%d") != NULL ||
+            (size_t)(index_pos - param) >= sizeof(key))
+        {
+            CcspTraceError(("%s %d: Invalid indexed parameter template\n", __FUNCTION__, __LINE__));
+            fclose(orig_fp);
+            return ANSC_STATUS_FAILURE;
+        }
+        snprintf(key, sizeof(key), "%.*s%d%s",
+                 (int)(index_pos - param), param, idx, index_pos + 2);
     }
     else
         strncpy(key, param, sizeof(key)-1);
@@ -1140,7 +1152,16 @@ int WanMgr_SetRestartWanInfo (const char * param, int idx, char * value)
     FILE * orig_fp = NULL, * tmp_fp = NULL;
 
     orig_fp = fopen(WANMGR_RESTART_INFO_FILE, "r");
-    tmp_fp = fopen(WANMGR_RESTART_INFO_TMP_FILE, "w");
+
+    int tmp_fd = open(WANMGR_RESTART_INFO_TMP_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (tmp_fd >= 0 && fchmod(tmp_fd, 0600) != 0)
+    {
+        close(tmp_fd);
+        tmp_fd = -1;
+    }
+    tmp_fp = (tmp_fd >= 0) ? fdopen(tmp_fd, "w") : NULL;
+    if (tmp_fp == NULL && tmp_fd >= 0)
+        close(tmp_fd);
 
     if (tmp_fp == NULL)
     {
@@ -1154,8 +1175,17 @@ int WanMgr_SetRestartWanInfo (const char * param, int idx, char * value)
     
     if (idx > -1)
     {
-        // key has a index
-        snprintf(key, sizeof(key), param, idx);
+        // key has an index
+        const char *placeholder = strstr(param, "%d");
+        if (placeholder != NULL)
+        {
+            snprintf(key, sizeof(key), "%.*s%d%s",
+                     (int)(placeholder - param), param, idx, placeholder + 2);
+        }
+        else
+        {
+            snprintf(key, sizeof(key), "%s", param);
+        }
     }
     else
         strncpy(key, param, sizeof(key)-1);

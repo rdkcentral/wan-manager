@@ -58,6 +58,7 @@
 #include <syscfg/syscfg.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <unistd.h>
 #include "wanmgr_ssp_global.h"
 #include "wanmgr_core.h"
 #include "wanmgr_data.h"
@@ -295,7 +296,19 @@ int main(int argc, char* argv[])
     {
         if ( (strcmp(argv[idx], "-subsys") == 0) )
         {
-            AnscCopyString(g_Subsystem, argv[idx+1]);
+            if (idx + 1 >= argc)
+            {
+                fprintf(stderr, "Missing value for -subsys\n");
+                return 1;
+            }
+
+            int subsystem_len = snprintf(g_Subsystem, sizeof(g_Subsystem), "%s", argv[idx + 1]);
+            if (subsystem_len < 0 || (size_t)subsystem_len >= sizeof(g_Subsystem))
+            {
+                fprintf(stderr, "Invalid -subsys value: maximum length is %zu characters\n",
+                        sizeof(g_Subsystem) - 1);
+                return 1;
+            }
         }
         else if ( strcmp(argv[idx], "-c") == 0 )
         {
@@ -314,7 +327,10 @@ int main(int argc, char* argv[])
     if ( bRunAsDaemon )
         daemonize();
 
-    fd = fopen("/var/tmp/wanmanager.pid", "w+");
+    int pid_fd = open("/var/tmp/wanmanager.pid", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = (pid_fd >= 0) ? fdopen(pid_fd, "w+") : NULL;
+    if ( !fd && pid_fd >= 0 )
+        close(pid_fd);
     if ( !fd )
     {
         CcspTraceWarning(("Create /var/tmp/wanmanager.pid error. \n"));
