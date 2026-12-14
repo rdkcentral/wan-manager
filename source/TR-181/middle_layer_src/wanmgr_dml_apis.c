@@ -253,7 +253,7 @@ LONG WanManager_GetParamStringValue(ANSC_HANDLE hInsContext, char* ParamName, ch
     }
     else if (strcmp(ParamName, "Version") == 0)
     {
-        snprintf(pValue, *pulSize, "%s", WAN_MANAGER_VERSION);
+        snprintf(pValue, *pulSize, "%s", GIT_VERSION);
         ret = 0;
     }
     else if (strcmp(ParamName, "WanFailoverData") == 0)
