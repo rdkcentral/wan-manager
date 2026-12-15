@@ -49,6 +49,12 @@ m4_define([GITVERSION],
 )
 AC_SUBST([GIT_VERSION], [GITVERSION])
 
+dnl Tag name if HEAD is exactly on a tag, otherwise <branch>:<short-sha>; "-dirty" if the tree has local changes
+m4_define([SOURCE_REVISION_VALUE],
+  m4_esyscmd_s([(if t=$(git describe --exact-match --tags HEAD 2>/dev/null); then v="$t"; else b=$(git rev-parse --abbrev-ref HEAD); test "$b" = HEAD && b="${CI_BRANCH:-HEAD}"; v="$b:$(git rev-parse --short HEAD)"; fi; git diff --quiet HEAD || v="$v-dirty"; echo "$v") 2>/dev/null || echo "undefined"])
+)
+AC_SUBST([SOURCE_REVISION], [SOURCE_REVISION_VALUE])
+
 
 dnl **********************************
 dnl checks for dependencies

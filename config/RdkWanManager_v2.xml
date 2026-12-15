@@ -44,6 +44,11 @@
                     <syntax>string</syntax>
                 </parameter>
                 <parameter>
+                    <name>SourceRevision</name>
+                    <type>string</type>
+                    <syntax>string</syntax>
+                </parameter>
+                <parameter>
                     <name>Enable</name>
                     <type>boolean</type>
                     <syntax>bool</syntax>
