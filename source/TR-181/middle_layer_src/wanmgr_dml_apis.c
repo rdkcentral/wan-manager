@@ -258,8 +258,19 @@ LONG WanManager_GetParamStringValue(ANSC_HANDLE hInsContext, char* ParamName, ch
     }
     else if (strcmp(ParamName, "SourceRevision") == 0)
     {
-        snprintf(pValue, *pulSize, "%s", SOURCE_REVISION);
-        ret = 0;
+        ULONG required = (ULONG)strlen(SOURCE_REVISION) + 1;
+
+        if (*pulSize < required)
+        {
+            /* Caller must retry with a buffer of the reported size */
+            *pulSize = required;
+            ret = 1;
+        }
+        else
+        {
+            snprintf(pValue, *pulSize, "%s", SOURCE_REVISION);
+            ret = 0;
+        }
     }
     else if (strcmp(ParamName, "WanFailoverData") == 0)
     {
