@@ -151,19 +151,19 @@ static int WanManager_MaptRouteSetting()
     if (!strcmp(vlanIf, "\0"))
     {
         CcspTraceInfo(("%s Failed to get sysevent (%s) \n", __FUNCTION__, MAP_WAN_IFACE));
-        ret = -1;
+        return -1;
     }
 
     sysevent_get(sysevent_nwm_fd, sysevent_token, SYSEVENT_MAP_BR_IPV6_PREFIX, brIPv6Prefix, sizeof(brIPv6Prefix));
     if (!strcmp(brIPv6Prefix, "\0"))
     {
         CcspTraceError(("%s Failed to get sysevent (%s) \n", __FUNCTION__, SYSEVENT_MAP_BR_IPV6_PREFIX));
-        ret = -1;
+        return -1;
     }
 
     if(get_v6_default_gw_wan(defaultGatewayV6, sizeof(defaultGatewayV6)) != 0)
     {
-        ret = -1;
+        return -1;
     }
 
     /*
