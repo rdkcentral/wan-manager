@@ -17,6 +17,7 @@
 # limitations under the License.
 ##########################################################################
 AM_CFLAGS =
+libCcspWanManager_middle_layer_src_la_CFLAGS = -DSOURCE_REVISION=\"$(SOURCE_REVISION)\"
 
 ACLOCAL_AMFLAGS = -I m4
 
