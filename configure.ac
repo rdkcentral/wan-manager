@@ -51,7 +51,7 @@ AC_SUBST([GIT_VERSION], [GITVERSION])
 
 dnl Tag name if HEAD is exactly on a tag, otherwise <branch>:<short-sha>; "-dirty" if the tree has local changes
 SOURCE_REVISION=undefined
-if git -C "$srcdir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+if { test -d "$srcdir/.git" || test -f "$srcdir/.git"; } && git -C "$srcdir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     if t=$(git -C "$srcdir" describe --exact-match --tags HEAD 2>/dev/null); then
         SOURCE_REVISION="$t"
     else
