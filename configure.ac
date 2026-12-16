@@ -62,6 +62,8 @@ if { test -d "$srcdir/.git" || test -f "$srcdir/.git"; } && git -C "$srcdir" rev
     git -C "$srcdir" diff --quiet HEAD || SOURCE_REVISION="$SOURCE_REVISION-dirty"
 fi
 AC_SUBST([SOURCE_REVISION])
+SOURCE_REVISION_C=$(printf '%s' "$SOURCE_REVISION" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+AC_SUBST([SOURCE_REVISION_C])
 
 
 dnl **********************************
@@ -154,6 +156,7 @@ AC_CONFIG_FILES([Makefile
 		source/Makefile
 		source/TR-181/Makefile
 		source/TR-181/middle_layer_src/Makefile
+		source/TR-181/include/wanmgr_source_revision.h
 		source/WanManager/Makefile])
 AC_SUBST(GTEST_ENABLE_FLAG)
 

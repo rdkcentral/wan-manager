@@ -35,6 +35,7 @@
 **********************************************************************/
 
 #include "wanmgr_dml_apis.h"
+#include "wanmgr_source_revision.h"
 
 #include "wanmgr_data.h"
 #include "wanmgr_controller.h"
