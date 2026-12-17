@@ -49,6 +49,22 @@ m4_define([GITVERSION],
 )
 AC_SUBST([GIT_VERSION], [GITVERSION])
 
+dnl Tag name if HEAD is exactly on a tag, otherwise <branch>:<short-sha>; "-dirty" if the tree has local changes
+SOURCE_REVISION=undefined
+if { test -d "$srcdir/.git" || test -f "$srcdir/.git"; } && git -C "$srcdir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if t=$(git -C "$srcdir" describe --exact-match --tags HEAD 2>/dev/null); then
+        SOURCE_REVISION="$t"
+    else
+        b=$(git -C "$srcdir" rev-parse --abbrev-ref HEAD)
+        test "$b" = HEAD && b="${CI_BRANCH:-HEAD}"
+        SOURCE_REVISION="$b:$(git -C "$srcdir" rev-parse --short HEAD)"
+    fi
+    git -C "$srcdir" diff --quiet HEAD || SOURCE_REVISION="$SOURCE_REVISION-dirty"
+fi
+AC_SUBST([SOURCE_REVISION])
+SOURCE_REVISION_C=$(printf '%s' "$SOURCE_REVISION" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+AC_SUBST([SOURCE_REVISION_C])
+
 
 dnl **********************************
 dnl checks for dependencies
@@ -140,6 +156,7 @@ AC_CONFIG_FILES([Makefile
 		source/Makefile
 		source/TR-181/Makefile
 		source/TR-181/middle_layer_src/Makefile
+		source/TR-181/include/wanmgr_source_revision.h
 		source/WanManager/Makefile])
 AC_SUBST(GTEST_ENABLE_FLAG)
 
