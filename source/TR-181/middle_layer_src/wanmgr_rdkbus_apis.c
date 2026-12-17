@@ -2222,9 +2222,14 @@ ANSC_STATUS Update_Interface_Status()
         {
             if(strcmp(pWanDmlData->CurrentActiveInterface,CurrentActiveInterface) != 0 )
             {
-                strncpy(prevCurrentActiveInterface,pWanDmlData->CurrentActiveInterface, sizeof(prevCurrentActiveInterface) - 1);
+                // Only set sysevent when interface actually changes
+                int ret = v_secure_system("sysevent set wan_ifname %s", CurrentActiveInterface);
+                if (ret != 0) {
+                    CcspTraceError(("%s %d - Failed to set wan_ifname sysevent\n", __FUNCTION__, __LINE__));
+                }
+                strlcpy(prevCurrentActiveInterface,pWanDmlData->CurrentActiveInterface, sizeof(prevCurrentActiveInterface) - 1);
                 memset(pWanDmlData->CurrentActiveInterface, 0, sizeof(pWanDmlData->CurrentActiveInterface));
-                strncpy(pWanDmlData->CurrentActiveInterface,CurrentActiveInterface, sizeof(pWanDmlData->CurrentActiveInterface) - 1);
+                strlcpy(pWanDmlData->CurrentActiveInterface,CurrentActiveInterface, sizeof(pWanDmlData->CurrentActiveInterface) - 1);
 #ifdef RBUS_BUILD_FLAG_ENABLE
                 publishCurrentActiveInf = TRUE;
 #endif //RBUS_BUILD_FLAG_ENABLE
