@@ -17,6 +17,8 @@
  * limitations under the License.
 */
 
+#include <stdio.h>
+
 /**********************************************************************
    Copyright [2014] [Cisco Systems, Inc.]
 
@@ -306,6 +308,7 @@ int get_Virtual_Interface_FromPSM(ULONG instancenum, ULONG virtInsNum ,DML_VIRTU
     _ansc_sprintf(param_name, PSM_WANMANAGER_IF_VIRIF_PPP_INTERFACE, instancenum, (virtInsNum + 1));
     retPsmGet = WanMgr_RdkBus_GetParamValuesFromDB(param_name,param_value,sizeof(param_value));
     snprintf(pVirtIf->PPP.Interface, sizeof(pVirtIf->PPP.Interface), "%s", param_value);
+    printf("wanmgr: PPP interface configuration loaded\n");
     if(!strncmp(pVirtIf->PPP.Interface, PPP_INTERFACE_TABLE, strlen(PPP_INTERFACE_TABLE)))
     {
         CcspTraceInfo(("%s %d Valid PPP interface is configured. Use PPP\n", __FUNCTION__, __LINE__));
