@@ -2939,7 +2939,7 @@ static eWanState_t wan_transition_ipv4_down(WanMgr_IfaceSM_Controller_t* pWanIfa
     {
         // start DHCPv4 client if it is not running, DSLite and MAP-T not configured and PPP Disable scenario.
         if (p_VirtIf->IP.Dhcp4cStatus != DHCPC_STARTED &&
-            (p_VirtIf->PPP.Enable == FALSE) &&
+            (p_VirtIf->PPP.Enable == FALSE) && (p_VirtIf->IP.IPv4Source == DML_WAN_IP_SOURCE_DHCP) &&
             (!(p_VirtIf->EnableMAPT == TRUE && (pInterface->Selection.Status == WAN_IFACE_ACTIVE) &&
                (p_VirtIf->MAP.MaptStatus == WAN_IFACE_MAPT_STATE_UP)))
 #ifdef FEATURE_DSLITE_V2
@@ -3271,7 +3271,7 @@ static eWanState_t wan_transition_ipv6_down(WanMgr_IfaceSM_Controller_t* pWanIfa
     else
     {
 
-        if(p_VirtIf->IP.Dhcp6cStatus != DHCPC_STARTED)
+        if((p_VirtIf->IP.Dhcp6cStatus != DHCPC_STARTED) && ((p_VirtIf->IP.IPv6Source == DML_WAN_IP_SOURCE_DHCP) || (p_VirtIf->IP.IPv6Source == DML_WAN_IP_SOURCE_SLAAC)) )
         {
             /* Start DHCPv6 Client */
             CcspTraceInfo(("%s %d - Starting dibbler-client on interface %s \n", __FUNCTION__, __LINE__, p_VirtIf->Name));
