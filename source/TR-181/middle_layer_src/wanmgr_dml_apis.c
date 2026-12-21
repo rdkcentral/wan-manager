@@ -35,6 +35,7 @@
 **********************************************************************/
 
 #include "wanmgr_dml_apis.h"
+#include "wanmgr_source_revision.h"
 
 #include "wanmgr_data.h"
 #include "wanmgr_controller.h"
@@ -251,10 +252,26 @@ LONG WanManager_GetParamStringValue(ANSC_HANDLE hInsContext, char* ParamName, ch
         snprintf(pValue, *pulSize, "%s", "");
         ret = 0;
     }
-    else if (strcmp(ParamName, "Version") == 0)
+    else if (strcmp(ParamName, "DMLVersion") == 0)
     {
         snprintf(pValue, *pulSize, "%s", WAN_MANAGER_VERSION);
         ret = 0;
+    }
+    else if (strcmp(ParamName, "Version") == 0)
+    {
+        ULONG required = (ULONG)strlen(SOURCE_REVISION) + 1;
+
+        if (*pulSize < required)
+        {
+            /* Caller must retry with a buffer of the reported size */
+            *pulSize = required;
+            ret = 1;
+        }
+        else
+        {
+            snprintf(pValue, *pulSize, "%s", SOURCE_REVISION);
+            ret = 0;
+        }
     }
     else if (strcmp(ParamName, "WanFailoverData") == 0)
     {

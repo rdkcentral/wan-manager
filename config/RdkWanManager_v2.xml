@@ -39,6 +39,11 @@
             </functions>
             <parameters>
                 <parameter>
+                    <name>DMLVersion</name>
+                    <type>string</type>
+                    <syntax>string</syntax>
+                </parameter>
+                <parameter>
                     <name>Version</name>
                     <type>string</type>
                     <syntax>string</syntax>

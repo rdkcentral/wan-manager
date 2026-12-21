@@ -27,3 +27,4 @@ Makefile.in
 
 # Generated source files
 /source/WanManager/dm_pack_datamodel.c
+/source/TR-181/include/wanmgr_source_revision.h
