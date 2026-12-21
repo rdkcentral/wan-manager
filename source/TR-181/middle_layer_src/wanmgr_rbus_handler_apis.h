@@ -69,7 +69,7 @@
 #define WANMGR_REMOTE_INFACE_WAN_STATUS               "Device.X_RDK_WanManager.Interface.1.VirtualInterface.1.Status"
 #define WANMGR_REMOTE_INFACE_LINK_STATUS              "Device.X_RDK_WanManager.Interface.1.VirtualInterface.1.VlanStatus"
 
-#define WANMGR_REMOTE_DEVICE_WAN_DML_VERSION          "Device.X_RDK_WanManager.Version"
+#define WANMGR_REMOTE_DEVICE_WAN_DML_VERSION          "Device.X_RDK_WanManager.DMLVersion"
 
 #define WANMGR_V1_INFACE                              "Device.X_RDK_WanManager.CPEInterface.{i}."
 #define WANMGR_V1_INFACE_TABLE                        "Device.X_RDK_WanManager.CPEInterface"

@@ -252,12 +252,12 @@ LONG WanManager_GetParamStringValue(ANSC_HANDLE hInsContext, char* ParamName, ch
         snprintf(pValue, *pulSize, "%s", "");
         ret = 0;
     }
-    else if (strcmp(ParamName, "Version") == 0)
+    else if (strcmp(ParamName, "DMLVersion") == 0)
     {
         snprintf(pValue, *pulSize, "%s", WAN_MANAGER_VERSION);
         ret = 0;
     }
-    else if (strcmp(ParamName, "SourceRevision") == 0)
+    else if (strcmp(ParamName, "Version") == 0)
     {
         ULONG required = (ULONG)strlen(SOURCE_REVISION) + 1;
 

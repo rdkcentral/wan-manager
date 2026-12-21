@@ -39,12 +39,12 @@
             </functions>
             <parameters>
                 <parameter>
-                    <name>Version</name>
+                    <name>DMLVersion</name>
                     <type>string</type>
                     <syntax>string</syntax>
                 </parameter>
                 <parameter>
-                    <name>SourceRevision</name>
+                    <name>Version</name>
                     <type>string</type>
                     <syntax>string</syntax>
                 </parameter>
