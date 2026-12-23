@@ -89,6 +89,14 @@ extern token_t sysevent_token;
 #define WAN_PPP_PATH_PARAM_NAME                     "Device.X_RDK_WanManager.CPEInterface.%d.PPP.Path"
 #endif /* WAN_MANAGER_UNIFICATION_ENABLED */
 #define STATUS_DM_SUFFIX                    ".Status"
+//EPON manager VEIP interfaces, relative to the Optical base interface
+#define EPON_VEIP_NUM_ENTRIES_DM_SUFFIX     ".X_RDK_EPON.VEIP_InterfaceNumberOfEntries"
+#define EPON_VEIP_STATUS_DM_FORMAT          "%s.X_RDK_EPON.VEIP_Interface.%d.Status"
+//BBF XPON: base interface is Device.XPON.ONU.{i}.ANI.{j}, VEIP is Device.XPON.ONU.{i}.EthernetUNI.{k}
+#define XPON_ONU_PATH_KEY                   "XPON.ONU."
+#define XPON_ANI_PATH_KEY                   ".ANI."
+#define XPON_UNI_NUM_ENTRIES_DM_SUFFIX      ".EthernetUNINumberOfEntries"
+#define XPON_UNI_STATUS_DM_FORMAT           "%s.EthernetUNI.%d.Status"
 #define VLAN_ETHLINK_STATUS_PARAM_NAME      "Device.X_RDK_Ethernet.Link.%d.Status"
 #define VLAN_ETHLINK_NAME_PARAM_NAME        "Device.X_RDK_Ethernet.Link.%d.Name"
 
