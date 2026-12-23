@@ -856,6 +856,47 @@ int WanMgr_RdkBus_SetParamValuesToDB( char *pParamName, char *pParamVal )
     return retPsmSet;
 }
 
+/* WanMgr_IsAnyEntryUp()
+ * Checks that at least one row of a table below the base interface has Status "Up".
+ * The row count is read from <BaseInterface><pNumEntriesSuffix> and each row from pStatusFormat
+ * (formatted with the base interface and the 1-based row index).
+ * Returns: TRUE if at least one row is Up, else FALSE (including when the data is not yet available).
+ */
+static BOOL WanMgr_IsAnyEntryUp (const char *pBaseInterface, const char *pNumEntriesSuffix, const char *pStatusFormat)
+{
+    char dmQuery[BUFLEN_256] = {0};
+    char dmValue[BUFLEN_256] = {0};
+    int  entryCount = 0;
+
+    snprintf(dmQuery, sizeof(dmQuery)-1, "%s%s", pBaseInterface, pNumEntriesSuffix);
+    if (ANSC_STATUS_FAILURE == WanMgr_RdkBus_GetParamValueFromAnyComp (dmQuery, dmValue))
+    {
+        CcspTraceError(("%s-%d: %s, Failed to get param value\n", __FUNCTION__, __LINE__, dmQuery));
+        return FALSE;
+    }
+    entryCount = atoi(dmValue);
+
+    for (int i = 1; i <= entryCount; i++)
+    {
+        memset(dmValue, 0, sizeof(dmValue));
+        snprintf(dmQuery, sizeof(dmQuery)-1, pStatusFormat, pBaseInterface, i);
+        if (ANSC_STATUS_FAILURE == WanMgr_RdkBus_GetParamValueFromAnyComp (dmQuery, dmValue))
+        {
+            CcspTraceError(("%s-%d: %s, Failed to get param value\n", __FUNCTION__, __LINE__, dmQuery));
+            continue;
+        }
+
+        CcspTraceInfo(("%s %d  %s : %s \n", __FUNCTION__, __LINE__, dmQuery, dmValue));
+        if (strcmp(dmValue, "Up") == 0)
+        {
+            return TRUE;
+        }
+    }
+
+    CcspTraceInfo(("%s %d: No entry under %s%s is Up yet\n", __FUNCTION__, __LINE__, pBaseInterface, pNumEntriesSuffix));
+    return FALSE;
+}
+
 /* WanMgr_GetBaseInterfaceStatus()
  * Updates current BaseInterfaceStatus of WanInterfaces using a DM get of BaseInterface Dml.
  * This function will update BaseInterfaceStatus if WanManager restarted or BaseInterfaceStatus is already set by other components before WanManager rbus is ready.
@@ -919,6 +960,63 @@ ANSC_STATUS WanMgr_GetBaseInterfaceStatus (DML_WAN_IFACE *pWanIfaceData)
             pWanIfaceData->BaseInterfaceStatus = WAN_IFACE_PHY_STATUS_UP;
         }
 
+    }
+    else if(strstr(pWanIfaceData->BaseInterface, "Optical") != NULL)
+    {
+        /* EPON: optical link Up is not enough; the VEIP must also be Up before marking PHY up.
+         * Otherwise EPON manager notifies WanManager once the VEIP comes up. */
+        snprintf(dmQuery, sizeof(dmQuery)-1, "%s%s", pWanIfaceData->BaseInterface, STATUS_DM_SUFFIX);
+        if ( ANSC_STATUS_FAILURE == WanMgr_RdkBus_GetParamValueFromAnyComp (dmQuery, dmValue))
+        {
+            CcspTraceError(("%s-%d: %s, Failed to get param value\n", __FUNCTION__, __LINE__, dmQuery));
+            return ANSC_STATUS_FAILURE;
+        }
+
+        if(strcmp(dmValue,"Up") == 0)
+        {
+            if(WanMgr_IsAnyEntryUp(pWanIfaceData->BaseInterface, EPON_VEIP_NUM_ENTRIES_DM_SUFFIX, EPON_VEIP_STATUS_DM_FORMAT))
+            {
+                pWanIfaceData->BaseInterfaceStatus = WAN_IFACE_PHY_STATUS_UP;
+            }
+            else
+            {
+                CcspTraceInfo(("%s %d: %s is Up but VEIP is not ready, not marking PHY UP\n", __FUNCTION__, __LINE__, pWanIfaceData->BaseInterface));
+            }
+        }
+    }
+    else if(strstr(pWanIfaceData->BaseInterface, XPON_ONU_PATH_KEY) != NULL &&
+            strstr(pWanIfaceData->BaseInterface, XPON_ANI_PATH_KEY) != NULL)
+    {
+        /* BBF XPON: base interface is Device.XPON.ONU.{i}.ANI.{j}, whose Status is the optical state.
+         * Also require an Up EthernetUNI (VEIP) of the same ONU before marking PHY up. */
+        char onuPath[BUFLEN_256] = {0};
+        char *pAni = NULL;
+
+        snprintf(dmQuery, sizeof(dmQuery)-1, "%s%s", pWanIfaceData->BaseInterface, STATUS_DM_SUFFIX);
+        if ( ANSC_STATUS_FAILURE == WanMgr_RdkBus_GetParamValueFromAnyComp (dmQuery, dmValue))
+        {
+            CcspTraceError(("%s-%d: %s, Failed to get param value\n", __FUNCTION__, __LINE__, dmQuery));
+            return ANSC_STATUS_FAILURE;
+        }
+
+        if(strcmp(dmValue,"Up") == 0)
+        {
+            snprintf(onuPath, sizeof(onuPath), "%s", pWanIfaceData->BaseInterface);
+            pAni = strstr(onuPath, XPON_ANI_PATH_KEY);
+            if(pAni != NULL)
+            {
+                *pAni = '\0';
+            }
+
+            if(WanMgr_IsAnyEntryUp(onuPath, XPON_UNI_NUM_ENTRIES_DM_SUFFIX, XPON_UNI_STATUS_DM_FORMAT))
+            {
+                pWanIfaceData->BaseInterfaceStatus = WAN_IFACE_PHY_STATUS_UP;
+            }
+            else
+            {
+                CcspTraceInfo(("%s %d: %s is Up but EthernetUNI is not ready, not marking PHY UP\n", __FUNCTION__, __LINE__, pWanIfaceData->BaseInterface));
+            }
+        }
     }
     else
     {
