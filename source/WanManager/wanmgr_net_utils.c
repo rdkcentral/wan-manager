@@ -1057,18 +1057,29 @@ int WanManager_ProcessMAPTConfiguration(ipc_map_data_t *dhcp6cMAPTMsgBody, WANMG
             }
         }
 #ifdef MAPT_NAT46_FTP_ACTIVE_MODE
-        WanManager_CalculateMAPTPortRange(dhcp6cMAPTMsgBody->psidOffset, MaptConfig->psidLen, MaptConfig->psidValue, port_range);
-        if(port_range[0] != '\0')
+        if (WanManager_CalculateMAPTPortRange(dhcp6cMAPTMsgBody->psidOffset,
+                                               MaptConfig->psidLen,
+                                               MaptConfig->psidValue,
+                                               port_range,
+                                               sizeof(port_range)))
         {
-            snprintf(cmd_ftp_load, BUFLEN_1024, "insmod /lib/modules/`uname -r`/kernel/net/netfilter/nf_nat_ftp.ko port_range_array=%s", port_range);
-            if (WanManager_DoSystemActionWithStatus("wanmanager", cmd_ftp_load) != RETURN_OK)
+            int command_len = snprintf(cmd_ftp_load, sizeof(cmd_ftp_load),
+                                       "insmod /lib/modules/`uname -r`/kernel/net/netfilter/nf_nat_ftp.ko port_range_array=%s",
+                                       port_range);
+            if (command_len < 0 || (size_t)command_len >= sizeof(cmd_ftp_load))
+            {
+                CcspTraceError(("%s %d MAPT FTP command exceeds buffer size\n",
+                                __FUNCTION__, __LINE__));
+            }
+            else if (WanManager_DoSystemActionWithStatus("wanmanager", cmd_ftp_load) != RETURN_OK)
             {
                 CcspTraceError(("%s %d insmod: !!!!! Failed to add nf_nat_ftp.ko !!!!! \n", __FUNCTION__, __LINE__));
             }
         }
         else
         {
-            CcspTraceInfo(("%s %d MAPT port range is empty \n", __FUNCTION__, __LINE__));
+            CcspTraceError(("%s %d Invalid MAPT port range parameters or range exceeds buffer size\n",
+                            __FUNCTION__, __LINE__));
         }
 #endif
     }
@@ -2525,31 +2536,53 @@ INT WanMgr_StartIpMonitor(UINT iface_index)
     return iErrorCode;
 }
 #ifdef MAPT_NAT46_FTP_ACTIVE_MODE
-void WanManager_CalculateMAPTPortRange(int offset, int psidLen, int psid, char* port_range)
+bool WanManager_CalculateMAPTPortRange(int offset, int psidLen, int psid,
+                                       char *port_range, size_t port_range_size)
 {
-    int a = 0, m = 0, contigous_port = 0, ratio = 0;
-    int index = 0, len = 0;
-    int initialPortValue = 0, finalPortValue = 0;
-    char single_port_range[BUFLEN_32]={0};
+    int a;
+    int m;
+    int contigous_port;
+    int ratio;
+    int index;
+    size_t used = 0;
 
-    if (offset == 0)
-        offset = 6;
+    if (port_range == NULL || port_range_size == 0)
+    {
+        return false;
+    }
+
+    port_range[0] = '\0';
+
+    if (offset < 0 || offset > 15 || psidLen < 0 || psidLen > 16 ||
+        (psidLen + offset) > 16 ||
+        psid < 0 || psid >= (1 << psidLen))
+    {
+        return false;
+    }
 
     a = (1 << offset);
     m = 16 - (psidLen + offset);
     contigous_port = (1 << m);
     ratio = 16 - offset;
 
-    for(index=1; index < (a); index++)
+    for(index = (offset == 0) ? 0 : 1; index < a; index++)
     {
-        initialPortValue = (index<<ratio) + (psid <<(m));
-        finalPortValue   = initialPortValue + (contigous_port - 1);
-        snprintf(single_port_range, BUFLEN_32, "%d,%d,", initialPortValue, finalPortValue);
-        strncat(port_range, single_port_range, BUFLEN_32);
-        memset(single_port_range, 0, BUFLEN_32);
+        int initialPortValue = (index << ratio) + (psid << m);
+        int finalPortValue = initialPortValue + (contigous_port - 1);
+        int written = snprintf(port_range + used, port_range_size - used,
+                               "%s%d,%d", used == 0 ? "" : ",",
+                               initialPortValue, finalPortValue);
+
+        if (written < 0 || (size_t)written >= (port_range_size - used))
+        {
+            port_range[0] = '\0';
+            return false;
+        }
+
+        used += (size_t)written;
     }
-    len = strlen(port_range);
-    port_range[len - 1] = '\0';
+
+    return used > 0;
 }
 #endif
 

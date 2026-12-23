@@ -259,6 +259,14 @@ MAPT_LOG_INFO("<<<TRACE>>> Start : %p | End : %p", pStartBuf,pEndBuf);
                                   return STATUS_FAILURE;
                               }
 
+                              if ((g_stMaptData.PsidOffset + g_stMaptData.PsidLen) > 16)
+                              {
+                                  MAPT_LOG_ERROR(
+                                      "Parsing OPTION_S46_PORT_PARAM: Invalid PSID allocation: PsidLen=%u PsidOffset=%u",
+                                      g_stMaptData.PsidLen, g_stMaptData.PsidOffset);
+                                  return STATUS_FAILURE;
+                              }
+
                               if ( !g_stMaptData.EaLen )
                               {
                                    g_stMaptData.Ratio = 1 << g_stMaptData.PsidLen;
@@ -283,33 +291,19 @@ MAPT_LOG_INFO("<<<TRACE>>> Start : %p | End : %p", pStartBuf,pEndBuf);
                                   UINT8 psidLen = g_stMaptData.PsidLen;
                                   UINT16 psid   = g_stMaptData.Psid;
 
-                                  /* Validate MAP-T bit allocation: psidLen + offset must fit within 16-bit port space
-                                   * to avoid negative shifts (m = 16 - (psidLen + offset)) and undefined behavior. 
-								   * Ideally the check should be 
-								   * "if (psidoffset < 16 && psidLen <= 16 && (psidoffset + psidLen)<= 16)"
-								   * but since we are already rejecting invalid psidLen / psidOffset earlier, 
-								   * we don't need to validate here.
-	                              */
-                                  if ((psidLen + psidoffset) <= 16)
-                                  {
-                                      UINT8 m = 16 - (psidLen + psidoffset);
-                                      UINT8 block_shift = 16 - psidoffset;
-                                      UINT32 min_i = (psidoffset == 0) ? 0 : 1;
+                                  UINT8 m = 16 - (psidLen + psidoffset);
+                                  UINT8 block_shift = 16 - psidoffset;
 
-                                      /* Lowest possible port for this CE */
-                                      UINT32 min_port = (min_i << block_shift) + (psid << m);
+                                  /* Lowest possible port for this CE */
+                                  UINT32 min_i = (psidoffset == 0) ? 0U : 1U;
+                                  UINT32 min_port = (min_i << block_shift) + ((UINT32)psid << m);
 
-                                      if (min_port < 1024)
-                                      {
-                                          MAPT_LOG_WARNING(
-                                              "MAP-T WARNING: Privileged port usage detected! psid=%u psidLen=%u offset=%u min_port=%u",
-                                              psid, psidLen, psidoffset, min_port
-                                          );
-                                      }
-                                  }
-                                  else
+                                  if (min_port < 1024)
                                   {
-                                      MAPT_LOG_WARNING("MAP-T WARNING: Invalid MAP parameters! psidLen=%u offset=%u", psidLen, psidoffset);
+                                      MAPT_LOG_WARNING(
+                                          "MAP-T WARNING: Privileged port usage detected! psid=%u psidLen=%u offset=%u min_port=%u",
+                                          psid, psidLen, psidoffset, min_port
+                                      );
                                   }
                               }
                               /* ------------------------------------------------------------------ */
