@@ -205,9 +205,11 @@ void WanManager_DisplayMAPTFeatureStatus(void);
 #ifdef MAPT_NAT46_FTP_ACTIVE_MODE
 /***********************************************************************************
  * @brief This API used to calculate mapt portrange.
- * @param port_range will hold calculated ouput of the port range.
+ * @param port_range will hold calculated output of the port range.
+ * @return true when the complete range was written, otherwise false.
  ************************************************************************************/
-void WanManager_CalculateMAPTPortRange(int offset, int psidLen, int psid, char* port_range);
+bool WanManager_CalculateMAPTPortRange(int offset, int psidLen, int psid,
+                                       char *port_range, size_t port_range_size);
 #endif
 
 /***********************************************************************************
