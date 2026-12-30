@@ -375,14 +375,20 @@ void WanMgr_ProcessDhcpClientEvent(DhcpEventThreadArgs *eventData)
                     }
                     /* leaseInfoValid is TRUE when this RENEW carried the complete lease (DHCP Manager with
                      * RDKB-65501). If WanManager never applied that lease (e.g. the UPDATE was lost when
-                     * DHCP Manager restarted), apply it now as an UPDATE. Without a payload (older
-                     * DHCP Manager) only the legacy renew handling is possible. */
-                    if (eventData->leaseInfoValid == TRUE &&
-                        WanMgr_Dhcpv4RenewNeedsFullUpdate(pVirtIf, &(eventData->lease.v4)) == TRUE)
+                     * DHCP Manager restarted), apply it now as an UPDATE. Otherwise only optional fields
+                     * (time zone/offset, MTU, rates) can differ; refresh them, and the time zone/offset
+                     * sysevents are re-applied by WANMGR_IFACE_CONNECTION_UP below. Without a payload
+                     * (older DHCP Manager) only the legacy renew handling is possible. */
+                    if (eventData->leaseInfoValid == TRUE)
                     {
-                        CcspTraceInfo(("%s-%d : DHCPv4 lease renewed for %s, processing it as a lease update\n", __FUNCTION__, __LINE__, pVirtIf->Name));
-                        WanMgr_ProcessDhcpv4LeaseUpdate(pVirtIf, &(eventData->lease.v4));
-                        break;
+                        const DHCP_MGR_IPV4_MSG* renewLease = &(eventData->lease.v4);
+                        if (WanMgr_Dhcpv4RenewNeedsFullUpdate(pVirtIf, renewLease) == TRUE)
+                        {
+                            CcspTraceInfo(("%s-%d : DHCPv4 lease renewed for %s, processing it as a lease update\n", __FUNCTION__, __LINE__, pVirtIf->Name));
+                            WanMgr_ProcessDhcpv4LeaseUpdate(pVirtIf, renewLease);
+                            break;
+                        }
+                        copyDhcpv4Data(&(pVirtIf->IP.Ipv4Data), renewLease);
                     }
                     pVirtIf->IP.Ipv4Renewed = TRUE;
                     CcspTraceInfo(("%s-%d : DHCPv4 lease renewed for %s\n", __FUNCTION__, __LINE__, pVirtIf->Name));
