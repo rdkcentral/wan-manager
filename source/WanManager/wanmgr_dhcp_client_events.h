@@ -30,6 +30,7 @@ typedef struct _DhcpEventThreadArgs
     char ifName[20];
     DHCP_MESSAGE_TYPE type;
     DHCP_VERSION version;
+    BOOL leaseInfoValid; /* TRUE if 'lease' holds a LeaseInfo payload received with the event */
     union 
     {
         DHCP_MGR_IPV4_MSG v4;

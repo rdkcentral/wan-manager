@@ -2122,6 +2122,41 @@ ANSC_STATUS wanmgr_handle_dhcpv6_event_data(DML_VIRTUAL_IFACE * pVirtIf)
 } /* End of ProcessDhcp6cStateChanged() */
 
 /**
+ * @brief Restarts the stateful DHCPv6 server on the LAN bridge.
+ * The server regenerates its configuration (e.g. /etc/dibbler/server.conf)
+ * from the current IPv6 prefix sysevents, so this must be called after the
+ * prefix and lifetime sysevents have been updated.
+ * @return int RETURN_OK on success, RETURN_ERR on failure.
+ */
+int WanMgr_RestartDhcpv6Server(void)
+{
+#if defined(LAN_MGR_SUPPORT)
+    //recreate Stateful v6 conf
+    sysevent_set(sysevent_fd, sysevent_token, "redirect_URL", NULL, 0);
+    //Restart Stateful V6 server
+    sysevent_set(sysevent_fd, sysevent_token, "dhcpv6-restart", NULL, 0);
+#elif defined(CISCO_CONFIG_DHCPV6_PREFIX_DELEGATION) && ! defined(DHCPV6_PREFIX_FIX)
+    CcspTraceWarning(("%s: setting dhcpv6_server-restart\n", __FUNCTION__));
+    sysevent_set(sysevent_fd, sysevent_token, "dhcpv6_server-restart", "", 0);
+#else
+    // Below code copied from CosaDmlDHCPv6sTriggerRestart(FALSE) PAm function.
+    char str[32] = "restart";
+    int fd = open(DHCPS6V_SERVER_RESTART_FIFO, O_RDWR);
+    if (fd < 0)
+    {
+        CcspTraceError(("%s %d - Failed to open dhcpv6 server restart fifo %s\n", __FUNCTION__, __LINE__, DHCPS6V_SERVER_RESTART_FIFO));
+        return RETURN_ERR;
+    }
+    if (write(fd, str, sizeof(str)) < 0)
+    {
+        CcspTraceError(("%s %d - Failed to write dhcpv6 server restart fifo %s\n", __FUNCTION__, __LINE__, DHCPS6V_SERVER_RESTART_FIFO));
+    }
+    close(fd);
+#endif
+    return RETURN_OK;
+}
+
+/**
  * @brief Sets up IPv6-related configuration for the LAN bridge.
  * This function derives the LAN IPv6 prefix from the delegated prefix,
  * configures the relevant system events and IPv6 settings needed for
@@ -2297,11 +2332,6 @@ int setUpLanPrefixIPv6(DML_VIRTUAL_IFACE* pVirtIf)
 #ifdef LAN_MGR_SUPPORT
     //Restart RA(stateless) server
     sysevent_set(sysevent_fd, sysevent_token, "dhcpv6_raserver-restart", NULL, 0);
-    //recreate Stateful v6 conf
-    sysevent_set(sysevent_fd, sysevent_token, "redirect_URL", NULL, 0);
-    //Restart Stateful V6 server
-    sysevent_set(sysevent_fd, sysevent_token, "dhcpv6-restart", NULL, 0);
-
 #else
     sysevent_set(sysevent_fd, sysevent_token, "zebra-restart", NULL, 0);
     CcspTraceWarning(("Restart lan%s:%d\n", __func__,__LINE__));
@@ -2310,23 +2340,11 @@ int setUpLanPrefixIPv6(DML_VIRTUAL_IFACE* pVirtIf)
 
     CcspTraceWarning(("%s: setting lan-restart\n", __FUNCTION__));
     sysevent_set(sysevent_fd, sysevent_token, "lan-restart", "1", 0);
-#if defined(CISCO_CONFIG_DHCPV6_PREFIX_DELEGATION) && ! defined(DHCPV6_PREFIX_FIX) 
-    CcspTraceWarning(("%s: setting dhcpv6_server-restart\n", __FUNCTION__));
-    sysevent_set(sysevent_fd, sysevent_token, "dhcpv6_server-restart", "", 0);
-#else
-    // Below code copied from CosaDmlDHCPv6sTriggerRestart(FALSE) PAm function.
-    int fd = 0;
-    char str[32] = "restart";
-    fd= open(DHCPS6V_SERVER_RESTART_FIFO, O_RDWR);
-    if (fd < 0)
+#endif
+    if (WanMgr_RestartDhcpv6Server() != RETURN_OK)
     {
-        fprintf(stderr, "open dhcpv6 server restart fifo when writing.\n");
-        return 1;
+        return RETURN_ERR;
     }
-    write( fd, str, sizeof(str) );
-    close(fd);
-#endif
-#endif
 #endif
     return RETURN_OK;
 }
