@@ -202,37 +202,49 @@ static void WanMgr_DhcpClientEventsHandler(rbusHandle_t handle, rbusEvent_t cons
         }
         eventData->type = rbusValue_GetUInt32(value);
 
-        if(eventData->type == DHCP_LEASE_UPDATE)
+        /* DHCP Manager attaches the complete lease to both UPDATE and RENEW events.
+         * LeaseInfo is mandatory for UPDATE; for RENEW it is optional so that older
+         * DHCP Manager versions (RENEW without payload) keep working. */
+        if(eventData->type == DHCP_LEASE_UPDATE || eventData->type == DHCP_LEASE_RENEW)
         {
             int bytes_len=0;
             value = rbusObject_GetValue(dataObj, "LeaseInfo");
             if(value == NULL)
             {
-                CcspTraceError(("%s %d: Failed to get LeaseInfo from event data\n", __FUNCTION__, __LINE__));
-                free(eventData);
-                return;
-            }
-            uint8_t const* ptr = rbusValue_GetBytes(value, &bytes_len);
-            if(eventData->version == DHCPV4)
-            {
-                if((size_t)bytes_len == sizeof(DHCP_MGR_IPV4_MSG))
+                if(eventData->type == DHCP_LEASE_UPDATE)
                 {
-                    memcpy(&(eventData->lease.v4), ptr, bytes_len);
+                    CcspTraceError(("%s %d: Failed to get LeaseInfo from event data\n", __FUNCTION__, __LINE__));
+                    free(eventData);
+                    return;
                 }
-                else 
-                {
-                    CcspTraceError(("%s-%d : DHCPv4 lease length %d and expected %d\n", __FUNCTION__, __LINE__, bytes_len,sizeof(DHCP_MGR_IPV4_MSG) ));   
-                }
+                CcspTraceInfo(("%s %d: No LeaseInfo in DHCP_LEASE_RENEW event for %s\n", __FUNCTION__, __LINE__, eventData->ifName));
             }
             else
             {
-                if((size_t)bytes_len == sizeof(DHCP_MGR_IPV6_MSG))
+                uint8_t const* ptr = rbusValue_GetBytes(value, &bytes_len);
+                if(eventData->version == DHCPV4)
                 {
-                    memcpy(&(eventData->lease.v6), ptr, bytes_len);
+                    if((ptr != NULL) && ((size_t)bytes_len == sizeof(DHCP_MGR_IPV4_MSG)))
+                    {
+                        memcpy(&(eventData->lease.v4), ptr, bytes_len);
+                        eventData->leaseInfoValid = TRUE;
+                    }
+                    else
+                    {
+                        CcspTraceError(("%s-%d : DHCPv4 lease length %d and expected %zu\n", __FUNCTION__, __LINE__, bytes_len, sizeof(DHCP_MGR_IPV4_MSG)));
+                    }
                 }
                 else
                 {
-                    CcspTraceError(("%s-%d : DHCPv6 lease length %d and expected %d\n", __FUNCTION__, __LINE__, bytes_len,sizeof(DHCP_MGR_IPV6_MSG) ));   
+                    if((ptr != NULL) && ((size_t)bytes_len == sizeof(DHCP_MGR_IPV6_MSG)))
+                    {
+                        memcpy(&(eventData->lease.v6), ptr, bytes_len);
+                        eventData->leaseInfoValid = TRUE;
+                    }
+                    else
+                    {
+                        CcspTraceError(("%s-%d : DHCPv6 lease length %d and expected %zu\n", __FUNCTION__, __LINE__, bytes_len, sizeof(DHCP_MGR_IPV6_MSG)));
+                    }
                 }
             }
         }

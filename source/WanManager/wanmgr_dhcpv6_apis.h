@@ -353,6 +353,9 @@ void _get_shell_output(FILE *fp, char * out, int len);
  ************************************************************************************/
 int setUpLanPrefixIPv6(DML_VIRTUAL_IFACE* pVirtIf);
 
+/* Restart the stateful DHCPv6 server on the LAN bridge (regenerates its config from sysevents). */
+int WanMgr_RestartDhcpv6Server(void);
+
 /**
  * @brief Constructs a WAN IPv6 address from the received IAPD (IA Prefix Delegation).
  *
