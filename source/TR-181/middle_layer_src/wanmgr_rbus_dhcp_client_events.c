@@ -211,13 +211,7 @@ static void WanMgr_DhcpClientEventsHandler(rbusHandle_t handle, rbusEvent_t cons
             value = rbusObject_GetValue(dataObj, "LeaseInfo");
             if(value == NULL)
             {
-                if(eventData->type == DHCP_LEASE_UPDATE)
-                {
-                    CcspTraceError(("%s %d: Failed to get LeaseInfo from event data\n", __FUNCTION__, __LINE__));
-                    free(eventData);
-                    return;
-                }
-                CcspTraceInfo(("%s %d: No LeaseInfo in DHCP_LEASE_RENEW event for %s\n", __FUNCTION__, __LINE__, eventData->ifName));
+                CcspTraceInfo(("%s %d: No LeaseInfo in event type %d for %s\n", __FUNCTION__, __LINE__, eventData->type, eventData->ifName));
             }
             else
             {
@@ -246,6 +240,14 @@ static void WanMgr_DhcpClientEventsHandler(rbusHandle_t handle, rbusEvent_t cons
                         CcspTraceError(("%s-%d : DHCPv6 lease length %d and expected %zu\n", __FUNCTION__, __LINE__, bytes_len, sizeof(DHCP_MGR_IPV6_MSG)));
                     }
                 }
+            }
+
+            /* An UPDATE is meaningless without a usable lease; drop it instead of applying an empty lease. */
+            if(eventData->type == DHCP_LEASE_UPDATE && eventData->leaseInfoValid != TRUE)
+            {
+                CcspTraceError(("%s %d: Invalid or missing LeaseInfo in DHCP_LEASE_UPDATE for %s, ignoring event\n", __FUNCTION__, __LINE__, eventData->ifName));
+                free(eventData);
+                return;
             }
         }
 

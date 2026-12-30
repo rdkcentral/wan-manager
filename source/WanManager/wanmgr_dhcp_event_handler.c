@@ -373,6 +373,10 @@ void WanMgr_ProcessDhcpClientEvent(DhcpEventThreadArgs *eventData)
                         CcspTraceError(("%s-%d : DHCPv4 client is not started, ignoring event type %d for %s\n", __FUNCTION__, __LINE__, eventData->type, pVirtIf->Name));
                         break;
                     }
+                    /* leaseInfoValid is TRUE when this RENEW carried the complete lease (DHCP Manager with
+                     * RDKB-65501). If WanManager never applied that lease (e.g. the UPDATE was lost when
+                     * DHCP Manager restarted), apply it now as an UPDATE. Without a payload (older
+                     * DHCP Manager) only the legacy renew handling is possible. */
                     if (eventData->leaseInfoValid == TRUE &&
                         WanMgr_Dhcpv4RenewNeedsFullUpdate(pVirtIf, &(eventData->lease.v4)) == TRUE)
                     {
@@ -435,6 +439,9 @@ void WanMgr_ProcessDhcpClientEvent(DhcpEventThreadArgs *eventData)
                         CcspTraceError(("%s-%d : DHCPv6 client is not started, ignoring event type %d for %s\n", __FUNCTION__, __LINE__, eventData->type, pVirtIf->Name));
                         break;
                     }
+                    /* leaseInfoValid is TRUE when this RENEW carried the complete lease. Apply it as an UPDATE
+                     * if WanManager never applied it, or refresh only the prefix lifetimes if those alone
+                     * changed. Without a payload (older DHCP Manager) only the legacy renew handling is possible. */
                     if (eventData->leaseInfoValid == TRUE)
                     {
                         const DHCP_MGR_IPV6_MSG* renewLease = &(eventData->lease.v6);
